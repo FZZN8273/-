@@ -4,23 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Новый год в России</title>
-  <meta name="description" content="Новый год в России deheng house" />
+  <meta name="description" content="Новый год в России" />
 
-  <!-- Tag Pratinjau Link (Instagram, WhatsApp, Telegram, Discord) -->
+  <!-- Tag Pratinjau Link (Instagram, WhatsApp, Telegram) -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://zeta-tawny-89.vercel.app/" />
   <meta property="og:title" content="Новый год в России" />
-  <meta property="og:description" content="Perayaan Tahun Baru Rusia" />
+  <meta property="og:description" content="Новый год в России" />
   <meta property="og:image" content="https://zeta-tawny-89.vercel.app/Awal.jpeg" />
 
-  <!-- Tag Pratinjau Kartu Besar (X / Twitter & Telegram) -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Новый год в России" />
-  <meta name="twitter:description" content="Perayaan Tahun Baru Rusia." />
+  <meta name="twitter:description" content="Новый год в России" />
   <meta name="twitter:image" content="https://zeta-tawny-89.vercel.app/Awal.jpeg" />
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title></title>
+
   <style>
     * {
       margin: 0;
@@ -47,13 +44,13 @@
       overflow: hidden;
     }
 
-    /* Efek Pindah Mulus (Smooth Crossfade) tanpa filter warna */
+    /* Full layar penuh tanpa hitam di pinggir & efek pindah mulus */
     .media-layer {
       position: absolute;
       inset: 0;
       width: 100vw;
       height: 100vh;
-      object-fit: contain;
+      object-fit: fill;
       background-color: #000000;
       opacity: 0;
       visibility: hidden;
@@ -165,7 +162,7 @@
         return;
       }
 
-      // 2. Konfigurasi Daftar Putar (100% Original Tanpa Filter & Utuh)
+      // 2. Konfigurasi Daftar Putar (100% Original Tanpa Filter)
       const PLAYLIST = [
         {
           key: "q",
@@ -481,7 +478,7 @@
 
         const key = event.key.toLowerCase();
 
-        // Tombol N: Masuk atau Keluar dari Full Screen + otomatis nyalakan musik jika belum bunyi
+        // Tombol N: Masuk atau Keluar dari Full Screen
         if (key === "n") {
           event.preventDefault();
           resumeCurrentAudioIfPaused();
