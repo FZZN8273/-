@@ -105,6 +105,57 @@
       }
     }
 
+    /* Indikator Download Aset Minimalis (Otomatis Hilang 100% Setelah Selesai) */
+    #loader-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #000000;
+      color: #e5e5e5;
+      font-family: monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 5000;
+      cursor: default;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #loader-bar-wrap {
+      width: 280px;
+      height: 3px;
+      background-color: #262626;
+      overflow: hidden;
+    }
+
+    #loader-bar-fill {
+      width: 0%;
+      height: 100%;
+      background-color: #ffffff;
+      transition: width 0.2s ease;
+    }
+
+    #loader-title {
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    #loader-detail {
+      font-size: 12px;
+      color: #888888;
+    }
+
+    #loader-error {
+      font-size: 12px;
+      color: #ff6b6b;
+      max-width: 520px;
+      margin-top: 6px;
+    }
+
     /* Layar Pemblokiran Perangkat Mobile/Tablet */
     #blocked-screen {
       display: none;
@@ -126,6 +177,14 @@
 </head>
 <body>
   <div id="blocked-screen">Akses ditolak. Halaman ini hanya dapat dibuka melalui laptop atau desktop.</div>
+
+  <div id="loader-overlay">
+    <div id="loader-title">Menyiapkan aset ke memori (0%)...</div>
+    <div id="loader-bar-wrap"><div id="loader-bar-fill"></div></div>
+    <div id="loader-detail">Memulai pengunduhan...</div>
+    <div id="loader-error"></div>
+  </div>
+
   <div id="stage"></div>
   <div id="mall-led-overlay"></div>
 
@@ -137,13 +196,14 @@
         (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
 
       if (isMobileOrTablet) {
+        document.getElementById("loader-overlay").style.display = "none";
         document.getElementById("stage").style.display = "none";
         document.getElementById("mall-led-overlay").style.display = "none";
         document.getElementById("blocked-screen").style.display = "flex";
         return;
       }
 
-      // 2. Konfigurasi Daftar Putar (Langsung mengarah ke root folder GitHub)
+      // 2. Konfigurasi Daftar Putar (Langsung mengarah ke root folder GitHub/Vercel)
       const PLAYLIST = [
         {
           key: "q",
@@ -227,62 +287,43 @@
       ];
 
       const stage = document.getElementById("stage");
+      const loaderOverlay = document.getElementById("loader-overlay");
+      const loaderTitle = document.getElementById("loader-title");
+      const loaderBarFill = document.getElementById("loader-bar-fill");
+      const loaderDetail = document.getElementById("loader-detail");
+      const loaderError = document.getElementById("loader-error");
+
       const keyToIndexMap = {};
       const renderedItems = [];
+      const downloadTasks = [];
+      const failedFiles = [];
       let currentIndex = 0;
       let slideshowTimer = null;
+      let isReady = false;
 
-      // 3. Fungsi Pra-Muat Media ke Memori RAM (Zero-Delay Blob Cache)
-      async function cacheMediaToBlob(localPath, fallbackUrl, mediaElement) {
-        const encodedLocal = encodeURI(localPath);
+      // 3. Bangun Elemen DOM & Kumpulkan Antrean Unduhan Aset Unik
+      const seenTasks = new Set();
 
-        try {
-          const response = await fetch(encodedLocal);
-          if (response.ok) {
-            const blob = await response.blob();
-            const blobUrl = URL.createObjectURL(blob);
-            const wasPlaying = !mediaElement.paused;
-            const currentTime = mediaElement.currentTime;
-            mediaElement.src = blobUrl;
-            mediaElement.load();
-            if (wasPlaying) {
-              mediaElement.currentTime = currentTime;
-              mediaElement.play().catch(() => {});
-            }
-            return;
-          }
-        } catch (_) {
-          // Lanjut ke cadangan eksternal jika berkas lokal tidak tersedia
-        }
-
-        if (fallbackUrl) {
-          mediaElement.src = fallbackUrl;
-          mediaElement.preload = "auto";
-          mediaElement.load();
-        } else {
-          mediaElement.src = encodedLocal;
-          mediaElement.load();
-        }
-      }
-
-      // 4. Inisialisasi & Pra-Dekode Seluruh Elemen di DOM
       PLAYLIST.forEach((item, index) => {
         keyToIndexMap[item.key.toLowerCase()] = index;
 
         if (item.type === "image-audio") {
           const img = document.createElement("img");
           img.className = "media-layer";
-          img.src = encodeURI(item.visual);
-          img.decoding = "sync";
-          img.decode().catch(() => {});
           stage.appendChild(img);
 
           const audio = document.createElement("audio");
           audio.preload = "auto";
-          if (item.audioFallback) {
-            audio.src = item.audioFallback;
-          }
-          cacheMediaToBlob(item.audioLocal, item.audioFallback || null, audio);
+
+          downloadTasks.push({
+            label: item.visual,
+            run: () => loadImageElement(item.visual, img)
+          });
+
+          downloadTasks.push({
+            label: item.audioLocal,
+            run: () => loadMediaBlob(item.audioLocal, item.audioFallback || null, audio)
+          });
 
           renderedItems.push({ type: "image-audio", img, audio });
         } else if (item.type === "video") {
@@ -290,19 +331,25 @@
           video.className = "media-layer";
           video.preload = "auto";
           video.playsInline = true;
-          video.src = encodeURI(item.visual);
-          cacheMediaToBlob(item.visual, null, video);
           stage.appendChild(video);
+
+          downloadTasks.push({
+            label: item.visual,
+            run: () => loadMediaBlob(item.visual, null, video)
+          });
 
           renderedItems.push({ type: "video", video });
         } else if (item.type === "mall-slideshow") {
           const slides = item.visuals.map((srcPath) => {
             const img = document.createElement("img");
             img.className = "media-layer russian-ny-mall-filter";
-            img.src = encodeURI(srcPath);
-            img.decoding = "sync";
-            img.decode().catch(() => {});
             stage.appendChild(img);
+
+            downloadTasks.push({
+              label: srcPath,
+              run: () => loadImageElement(srcPath, img)
+            });
+
             return img;
           });
 
@@ -314,8 +361,179 @@
         }
       });
 
+      function loadImageElement(path, imgElement) {
+        return new Promise((resolve) => {
+          const encoded = encodeURI(path);
+          imgElement.onload = () => resolve(true);
+          imgElement.onerror = () => {
+            if (!failedFiles.includes(path)) failedFiles.push(path);
+            resolve(false);
+          };
+          imgElement.src = encoded;
+        });
+      }
+
+      async function loadMediaBlob(localPath, fallbackUrl, mediaElement) {
+        const encoded = encodeURI(localPath);
+        try {
+          const response = await fetch(encoded);
+          if (response.ok) {
+            const blob = await response.blob();
+            mediaElement.src = URL.createObjectURL(blob);
+            mediaElement.load();
+            return true;
+          }
+        } catch (_) {}
+
+        if (fallbackUrl) {
+          return new Promise((resolve) => {
+            let settled = false;
+            const finish = (ok) => {
+              if (settled) return;
+              settled = true;
+              resolve(ok);
+            };
+            mediaElement.oncanplaythrough = () => finish(true);
+            mediaElement.onerror = () => {
+              if (!failedFiles.includes(localPath + " (Google Drive)")) {
+                failedFiles.push(localPath + " (Google Drive)");
+              }
+              finish(false);
+            };
+            mediaElement.src = fallbackUrl;
+            mediaElement.load();
+            setTimeout(() => finish(true), 12000);
+          });
+        }
+
+        if (!failedFiles.includes(localPath)) failedFiles.push(localPath);
+        return false;
+      }
+
+      // 4. Jalankan Pengunduhan Berurutan dengan Indikator Progres
+      async function runPreloadQueue() {
+        const total = downloadTasks.length;
+        let completed = 0;
+
+        for (const task of downloadTasks) {
+          loaderDetail.textContent = "Mengunduh: " + task.label;
+          await task.run();
+          completed++;
+          const pct = Math.round((completed / total) * 100);
+          loaderTitle.textContent = `Menyiapkan aset ke memori: ${completed}/${total} (${pct}%)`;
+          loaderBarFill.style.width = pct + "%";
+
+          if (failedFiles.length > 0) {
+            loaderError.textContent = "File tidak ditemukan (404): " + failedFiles.join(", ");
+          }
+        }
+
+        loaderDetail.textContent = "Selesai. Membuka tampilan...";
+        setTimeout(finishLoading, failedFiles.length > 0 ? 1800 : 300);
+      }
+
+      function finishLoading() {
+        if (isReady) return;
+        isReady = true;
+        loaderOverlay.style.display = "none";
+        activateIndex(0);
+      }
+
       // 5. Pengendali Pergantian Indeks Tanpa Jeda
       function stopAllMedia() {
         if (slideshowTimer) {
           clearInterval(slideshowTimer);
           slideshowTimer = null;
+        }
+
+        renderedItems.forEach((entry) => {
+          if (entry.type === "image-audio") {
+            entry.img.classList.remove("active");
+            entry.audio.pause();
+            entry.audio.currentTime = 0;
+          } else if (entry.type === "video") {
+            entry.video.classList.remove("active");
+            entry.video.pause();
+            entry.video.currentTime = 0;
+          } else if (entry.type === "mall-slideshow") {
+            entry.slides.forEach((slide) => {
+              slide.classList.remove("active", "blackout-dip");
+            });
+          }
+        });
+      }
+
+      function activateIndex(targetIndex) {
+        if (targetIndex < 0 || targetIndex >= renderedItems.length) return;
+
+        stopAllMedia();
+        currentIndex = targetIndex;
+        const currentEntry = renderedItems[currentIndex];
+
+        if (currentEntry.type === "image-audio") {
+          currentEntry.img.classList.add("active");
+          currentEntry.audio.currentTime = 0;
+          currentEntry.audio.play().catch(() => {});
+        } else if (currentEntry.type === "video") {
+          currentEntry.video.classList.add("active");
+          currentEntry.video.currentTime = 0;
+          currentEntry.video.play().catch(() => {});
+        } else if (currentEntry.type === "mall-slideshow") {
+          let slideIdx = 0;
+          currentEntry.slides[slideIdx].classList.add("active");
+
+          slideshowTimer = setInterval(() => {
+            const activeSlide = currentEntry.slides[slideIdx];
+            activeSlide.classList.add("blackout-dip");
+
+            setTimeout(() => {
+              activeSlide.classList.remove("active", "blackout-dip");
+              slideIdx = (slideIdx + 1) % currentEntry.slides.length;
+              currentEntry.slides[slideIdx].classList.add("active");
+            }, 350);
+          }, currentEntry.intervalMs);
+        }
+      }
+
+      // Buka kunci audio Indeks 0 pada klik pertama jika peramban menahan autoplay
+      document.addEventListener("click", () => {
+        if (!isReady) return;
+        const entry = renderedItems[currentIndex];
+        if (entry && entry.type === "image-audio" && entry.audio.paused) {
+          entry.audio.play().catch(() => {});
+        }
+      });
+
+      // 6. Navigasi Papan Ketik (Enter, Backspace, dan Tombol QWERTY Q - D)
+      document.addEventListener("keydown", (event) => {
+        if (event.repeat || !isReady) return;
+
+        const key = event.key.toLowerCase();
+
+        if (event.key === "Enter") {
+          event.preventDefault();
+          if (currentIndex + 1 < renderedItems.length) {
+            activateIndex(currentIndex + 1);
+          }
+          return;
+        }
+
+        if (event.key === "Backspace") {
+          event.preventDefault();
+          if (currentIndex - 1 >= 0) {
+            activateIndex(currentIndex - 1);
+          }
+          return;
+        }
+
+        if (Object.prototype.hasOwnProperty.call(keyToIndexMap, key)) {
+          event.preventDefault();
+          activateIndex(keyToIndexMap[key]);
+        }
+      });
+
+      runPreloadQueue();
+    })();
+  </script>
+</body>
+</html>
