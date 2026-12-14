@@ -3,7 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Display</title>
+  <title>Новый год в России</title>
+  <meta name="description" content="Новый год в России deheng house" />
+
+  <!-- Tag Pratinjau Link (Instagram, WhatsApp, Telegram, Discord) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://zeta-tawny-89.vercel.app/" />
+  <meta property="og:title" content="Новый год в России" />
+  <meta property="og:description" content="Perayaan Tahun Baru Rusia" />
+  <meta property="og:image" content="https://zeta-tawny-89.vercel.app/Awal.jpeg" />
+
+  <!-- Tag Pratinjau Kartu Besar (X / Twitter & Telegram) -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Новый год в России" />
+  <meta name="twitter:description" content="Perayaan Tahun Baru Rusia." />
+  <meta name="twitter:image" content="https://zeta-tawny-89.vercel.app/Awal.jpeg" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title></title>
   <style>
     * {
       margin: 0;
@@ -30,18 +47,24 @@
       overflow: hidden;
     }
 
+    /* Efek Pindah Mulus (Smooth Crossfade) tanpa filter warna */
     .media-layer {
       position: absolute;
       inset: 0;
       width: 100vw;
       height: 100vh;
-      object-fit: cover;
-      display: none;
+      object-fit: contain;
       background-color: #000000;
+      opacity: 0;
+      visibility: hidden;
+      z-index: 1;
+      transition: opacity 0.65s ease-in-out, visibility 0.65s ease-in-out;
     }
 
     .media-layer.active {
-      display: block;
+      opacity: 1;
+      visibility: visible;
+      z-index: 2;
     }
 
     /* Indikator Download Aset Awal (Otomatis Hilang 100% Setelah Selesai) */
@@ -62,6 +85,7 @@
       cursor: default;
       padding: 24px;
       text-align: center;
+      transition: opacity 0.5s ease-in-out;
     }
 
     #loader-bar-wrap {
@@ -127,8 +151,7 @@
 
   <script>
     (function () {
-      // TEMPEL LINK DIRECT MUSIK.MP3 (DARI GITHUB RELEASES ATAU DROPBOX ?raw=1) DI SINI:
-      const MUSIK_URL = "";
+      const MUSIK_URL = "https://github.com/FZZN8273/-/releases/download/v1/Musik.mp3";
 
       // 1. Validasi Perangkat: Tolak Ponsel Pintar & Tablet
       const isMobileOrTablet =
@@ -142,14 +165,14 @@
         return;
       }
 
-      // 2. Konfigurasi Daftar Putar (100% Original Tanpa Filter)
+      // 2. Konfigurasi Daftar Putar (100% Original Tanpa Filter & Utuh)
       const PLAYLIST = [
         {
           key: "q",
           type: "image-audio",
           visual: "Awal.jpeg",
           audioLocal: "Musik.mp3",
-          audioExternal: "https://github.com/FZZN8273/-/releases/download/v1/Musik.mp3"
+          audioExternal: MUSIK_URL
         },
         {
           key: "w",
@@ -313,7 +336,6 @@
       async function loadMediaBlob(localPath, externalUrl, mediaElement) {
         const encoded = encodeURI(localPath);
 
-        // Cek file lokal di server terlebih dahulu
         try {
           const response = await fetch(encoded);
           if (response.ok) {
@@ -324,8 +346,18 @@
           }
         } catch (_) {}
 
-        // Jika menggunakan tautan eksternal (GitHub Releases / Dropbox)
         if (externalUrl && externalUrl.trim() !== "") {
+          const cleanUrl = externalUrl.trim();
+          try {
+            const extResponse = await fetch(cleanUrl);
+            if (extResponse.ok) {
+              const blob = await extResponse.blob();
+              mediaElement.src = URL.createObjectURL(blob);
+              mediaElement.load();
+              return true;
+            }
+          } catch (_) {}
+
           return new Promise((resolve) => {
             let settled = false;
             const finish = (ok) => {
@@ -338,7 +370,7 @@
               if (!failedFiles.includes(localPath)) failedFiles.push(localPath);
               finish(false);
             };
-            mediaElement.src = externalUrl.trim();
+            mediaElement.src = cleanUrl;
             mediaElement.load();
             setTimeout(() => finish(true), 10000);
           });
@@ -367,17 +399,20 @@
         }
 
         loaderDetail.textContent = "Selesai. Membuka tampilan...";
-        setTimeout(finishLoading, failedFiles.length > 0 ? 1200 : 250);
+        setTimeout(finishLoading, failedFiles.length > 0 ? 1000 : 200);
       }
 
       function finishLoading() {
         if (isReady) return;
         isReady = true;
-        loaderOverlay.style.display = "none";
+        loaderOverlay.style.opacity = "0";
+        setTimeout(() => {
+          loaderOverlay.style.display = "none";
+        }, 500);
         activateIndex(0);
       }
 
-      // 5. Pengendali Pergantian Indeks Tanpa Jeda & Tanpa Filter
+      // 5. Pengendali Pergantian Indeks Mulus (Crossfade) & Tanpa Filter
       function stopAllMedia() {
         if (slideshowTimer) {
           clearInterval(slideshowTimer);
@@ -430,20 +465,33 @@
         }
       }
 
-      // Buka kunci audio Indeks 0 pada klik pertama jika peramban menahan autoplay
-      document.addEventListener("click", () => {
+      function resumeCurrentAudioIfPaused() {
         if (!isReady) return;
         const entry = renderedItems[currentIndex];
         if (entry && entry.type === "image-audio" && entry.audio.src && entry.audio.paused) {
           entry.audio.play().catch(() => {});
         }
-      });
+      }
 
-      // 6. Navigasi Papan Ketik (Enter, Backspace, dan Tombol QWERTY Q - D)
+      document.addEventListener("click", resumeCurrentAudioIfPaused);
+
+      // 6. Navigasi Papan Ketik (Enter, Backspace, N untuk Fullscreen, dan Q - D)
       document.addEventListener("keydown", (event) => {
         if (event.repeat || !isReady) return;
 
         const key = event.key.toLowerCase();
+
+        // Tombol N: Masuk atau Keluar dari Full Screen + otomatis nyalakan musik jika belum bunyi
+        if (key === "n") {
+          event.preventDefault();
+          resumeCurrentAudioIfPaused();
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          } else {
+            document.exitFullscreen().catch(() => {});
+          }
+          return;
+        }
 
         if (event.key === "Enter") {
           event.preventDefault();
