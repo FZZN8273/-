@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>новый год</title>
+  <title>Display</title>
   <style>
     * {
       margin: 0;
@@ -38,74 +38,13 @@
       object-fit: cover;
       display: none;
       background-color: #000000;
-      transition: opacity 0.35s ease-in-out, filter 0.8s ease-in-out;
     }
 
     .media-layer.active {
       display: block;
-      opacity: 1;
     }
 
-    .media-layer.blackout-dip {
-      opacity: 0;
-    }
-
-    /* Filter Layar LED Mal Standar (Kisi Hitam Halus Selang-Seling) */
-    #mall-led-overlay {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 10;
-      background:
-        repeating-linear-gradient(
-          0deg,
-          rgba(0, 0, 0, 0) 0px,
-          rgba(0, 0, 0, 0) 2px,
-          rgba(0, 0, 0, 0.26) 2px,
-          rgba(0, 0, 0, 0.26) 4px
-        ),
-        radial-gradient(
-          circle at center,
-          rgba(0, 0, 0, 0) 65%,
-          rgba(0, 0, 0, 0.45) 100%
-        );
-    }
-
-    /* Filter Khusus Iklan Mal Tahun Baru Rusia (Indeks 12) */
-    .russian-ny-mall-filter {
-      animation: russianNewYearBillboard 10s infinite ease-in-out;
-    }
-
-    @keyframes russianNewYearBillboard {
-      0% {
-        filter: contrast(1.12) saturate(1.25) brightness(1.02) hue-rotate(-6deg);
-      }
-      25% {
-        filter: contrast(1.16) saturate(1.32) brightness(1.06) hue-rotate(8deg);
-      }
-      48% {
-        filter: contrast(1.12) saturate(1.25) brightness(1.02) hue-rotate(-6deg);
-      }
-      50% {
-        filter: contrast(1.20) saturate(0.85) brightness(0.15);
-      }
-      54% {
-        filter: contrast(1.14) saturate(1.30) brightness(1.05) hue-rotate(10deg);
-      }
-      78% {
-        filter: contrast(1.18) saturate(1.22) brightness(1.04) hue-rotate(-8deg);
-      }
-      98% {
-        filter: contrast(1.14) saturate(1.30) brightness(1.05) hue-rotate(10deg);
-      }
-      100% {
-        filter: contrast(1.20) saturate(0.85) brightness(0.15);
-      }
-    }
-
-    /* Indikator Download Aset Minimalis (Otomatis Hilang 100% Setelah Selesai) */
+    /* Indikator Download Aset Awal (Otomatis Hilang 100% Setelah Selesai) */
     #loader-overlay {
       position: fixed;
       inset: 0;
@@ -141,7 +80,6 @@
 
     #loader-title {
       font-size: 14px;
-      letter-spacing: 0.5px;
     }
 
     #loader-detail {
@@ -186,10 +124,12 @@
   </div>
 
   <div id="stage"></div>
-  <div id="mall-led-overlay"></div>
 
   <script>
     (function () {
+      // TEMPEL LINK DIRECT MUSIK.MP3 (DARI GITHUB RELEASES ATAU DROPBOX ?raw=1) DI SINI:
+      const MUSIK_URL = "";
+
       // 1. Validasi Perangkat: Tolak Ponsel Pintar & Tablet
       const isMobileOrTablet =
         /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(navigator.userAgent) ||
@@ -198,19 +138,18 @@
       if (isMobileOrTablet) {
         document.getElementById("loader-overlay").style.display = "none";
         document.getElementById("stage").style.display = "none";
-        document.getElementById("mall-led-overlay").style.display = "none";
         document.getElementById("blocked-screen").style.display = "flex";
         return;
       }
 
-      // 2. Konfigurasi Daftar Putar (Langsung mengarah ke root folder GitHub/Vercel)
+      // 2. Konfigurasi Daftar Putar (100% Original Tanpa Filter)
       const PLAYLIST = [
         {
           key: "q",
           type: "image-audio",
           visual: "Awal.jpeg",
           audioLocal: "Musik.mp3",
-          audioFallback: "https://drive.usercontent.google.com/download?id=1pR3Vfm2IveBV3vDsIgIaIsQVpTaA9-XQ&export=download&confirm=t"
+          audioExternal: "https://github.com/FZZN8273/-/releases/download/v1/Musik.mp3"
         },
         {
           key: "w",
@@ -277,7 +216,7 @@
         },
         {
           key: "d",
-          type: "mall-slideshow",
+          type: "slideshow",
           visuals: [
             "Pic 3-Заставка.jpeg",
             "Awal.jpeg"
@@ -301,9 +240,7 @@
       let slideshowTimer = null;
       let isReady = false;
 
-      // 3. Bangun Elemen DOM & Kumpulkan Antrean Unduhan Aset Unik
-      const seenTasks = new Set();
-
+      // 3. Bangun Elemen DOM & Kumpulkan Antrean Unduhan
       PLAYLIST.forEach((item, index) => {
         keyToIndexMap[item.key.toLowerCase()] = index;
 
@@ -322,7 +259,7 @@
 
           downloadTasks.push({
             label: item.audioLocal,
-            run: () => loadMediaBlob(item.audioLocal, item.audioFallback || null, audio)
+            run: () => loadMediaBlob(item.audioLocal, item.audioExternal || "", audio)
           });
 
           renderedItems.push({ type: "image-audio", img, audio });
@@ -335,14 +272,14 @@
 
           downloadTasks.push({
             label: item.visual,
-            run: () => loadMediaBlob(item.visual, null, video)
+            run: () => loadMediaBlob(item.visual, "", video)
           });
 
           renderedItems.push({ type: "video", video });
-        } else if (item.type === "mall-slideshow") {
+        } else if (item.type === "slideshow") {
           const slides = item.visuals.map((srcPath) => {
             const img = document.createElement("img");
-            img.className = "media-layer russian-ny-mall-filter";
+            img.className = "media-layer";
             stage.appendChild(img);
 
             downloadTasks.push({
@@ -354,7 +291,7 @@
           });
 
           renderedItems.push({
-            type: "mall-slideshow",
+            type: "slideshow",
             slides,
             intervalMs: item.intervalMs || 5000
           });
@@ -373,8 +310,10 @@
         });
       }
 
-      async function loadMediaBlob(localPath, fallbackUrl, mediaElement) {
+      async function loadMediaBlob(localPath, externalUrl, mediaElement) {
         const encoded = encodeURI(localPath);
+
+        // Cek file lokal di server terlebih dahulu
         try {
           const response = await fetch(encoded);
           if (response.ok) {
@@ -385,7 +324,8 @@
           }
         } catch (_) {}
 
-        if (fallbackUrl) {
+        // Jika menggunakan tautan eksternal (GitHub Releases / Dropbox)
+        if (externalUrl && externalUrl.trim() !== "") {
           return new Promise((resolve) => {
             let settled = false;
             const finish = (ok) => {
@@ -393,16 +333,14 @@
               settled = true;
               resolve(ok);
             };
-            mediaElement.oncanplaythrough = () => finish(true);
+            mediaElement.oncanplay = () => finish(true);
             mediaElement.onerror = () => {
-              if (!failedFiles.includes(localPath + " (Google Drive)")) {
-                failedFiles.push(localPath + " (Google Drive)");
-              }
+              if (!failedFiles.includes(localPath)) failedFiles.push(localPath);
               finish(false);
             };
-            mediaElement.src = fallbackUrl;
+            mediaElement.src = externalUrl.trim();
             mediaElement.load();
-            setTimeout(() => finish(true), 12000);
+            setTimeout(() => finish(true), 10000);
           });
         }
 
@@ -424,12 +362,12 @@
           loaderBarFill.style.width = pct + "%";
 
           if (failedFiles.length > 0) {
-            loaderError.textContent = "File tidak ditemukan (404): " + failedFiles.join(", ");
+            loaderError.textContent = "Belum terpasang: " + failedFiles.join(", ");
           }
         }
 
         loaderDetail.textContent = "Selesai. Membuka tampilan...";
-        setTimeout(finishLoading, failedFiles.length > 0 ? 1800 : 300);
+        setTimeout(finishLoading, failedFiles.length > 0 ? 1200 : 250);
       }
 
       function finishLoading() {
@@ -439,7 +377,7 @@
         activateIndex(0);
       }
 
-      // 5. Pengendali Pergantian Indeks Tanpa Jeda
+      // 5. Pengendali Pergantian Indeks Tanpa Jeda & Tanpa Filter
       function stopAllMedia() {
         if (slideshowTimer) {
           clearInterval(slideshowTimer);
@@ -455,9 +393,9 @@
             entry.video.classList.remove("active");
             entry.video.pause();
             entry.video.currentTime = 0;
-          } else if (entry.type === "mall-slideshow") {
+          } else if (entry.type === "slideshow") {
             entry.slides.forEach((slide) => {
-              slide.classList.remove("active", "blackout-dip");
+              slide.classList.remove("active");
             });
           }
         });
@@ -472,25 +410,22 @@
 
         if (currentEntry.type === "image-audio") {
           currentEntry.img.classList.add("active");
-          currentEntry.audio.currentTime = 0;
-          currentEntry.audio.play().catch(() => {});
+          if (currentEntry.audio.src) {
+            currentEntry.audio.currentTime = 0;
+            currentEntry.audio.play().catch(() => {});
+          }
         } else if (currentEntry.type === "video") {
           currentEntry.video.classList.add("active");
           currentEntry.video.currentTime = 0;
           currentEntry.video.play().catch(() => {});
-        } else if (currentEntry.type === "mall-slideshow") {
+        } else if (currentEntry.type === "slideshow") {
           let slideIdx = 0;
           currentEntry.slides[slideIdx].classList.add("active");
 
           slideshowTimer = setInterval(() => {
-            const activeSlide = currentEntry.slides[slideIdx];
-            activeSlide.classList.add("blackout-dip");
-
-            setTimeout(() => {
-              activeSlide.classList.remove("active", "blackout-dip");
-              slideIdx = (slideIdx + 1) % currentEntry.slides.length;
-              currentEntry.slides[slideIdx].classList.add("active");
-            }, 350);
+            currentEntry.slides[slideIdx].classList.remove("active");
+            slideIdx = (slideIdx + 1) % currentEntry.slides.length;
+            currentEntry.slides[slideIdx].classList.add("active");
           }, currentEntry.intervalMs);
         }
       }
@@ -499,7 +434,7 @@
       document.addEventListener("click", () => {
         if (!isReady) return;
         const entry = renderedItems[currentIndex];
-        if (entry && entry.type === "image-audio" && entry.audio.paused) {
+        if (entry && entry.type === "image-audio" && entry.audio.src && entry.audio.paused) {
           entry.audio.play().catch(() => {});
         }
       });
