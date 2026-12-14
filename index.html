@@ -143,84 +143,84 @@
         return;
       }
 
-      // 2. Konfigurasi Daftar Putar (Indeks 0 - 12, Dapat Ditambah ke 13, 14, dst.)
+      // 2. Konfigurasi Daftar Putar (Langsung mengarah ke root folder GitHub)
       const PLAYLIST = [
         {
           key: "q",
           type: "image-audio",
-          visual: "Urutan/0/Awal.jpeg",
-          audioLocal: "Urutan/0/Musik.mp3",
+          visual: "Awal.jpeg",
+          audioLocal: "Musik.mp3",
           audioFallback: "https://drive.usercontent.google.com/download?id=1pR3Vfm2IveBV3vDsIgIaIsQVpTaA9-XQ&export=download&confirm=t"
         },
         {
           key: "w",
           type: "image-audio",
-          visual: "Urutan/1/Backdrop Pantai with Gifts.jpeg",
-          audioLocal: "Urutan/1/1_Снежинка (Караоке).mp3"
+          visual: "Backdrop Pantai with Gifts.jpeg",
+          audioLocal: "1_Снежинка (Караоке).mp3"
         },
         {
           key: "e",
           type: "video",
-          visual: "Urutan/2/Video 1-Ded Moroz.mp4"
+          visual: "Video 1-Ded Moroz.mp4"
         },
         {
           key: "r",
           type: "image-audio",
-          visual: "Urutan/3/Backdrop Pantai with Gifts.jpeg",
-          audioLocal: "Urutan/3/2-Kompilasi.mp3"
+          visual: "Backdrop Pantai with Gifts.jpeg",
+          audioLocal: "2-Kompilasi.mp3"
         },
         {
           key: "t",
           type: "image-audio",
-          visual: "Urutan/4/Pic 3-Заставка.jpeg",
-          audioLocal: "Urutan/4/3-Разговор со счастьем.mp3"
+          visual: "Pic 3-Заставка.jpeg",
+          audioLocal: "3-Разговор со счастьем.mp3"
         },
         {
           key: "y",
           type: "image-audio",
-          visual: "Urutan/5/Pic 3-Заставка.jpeg",
-          audioLocal: "Urutan/5/4-Betsy, Ded M. - Под Новый Год.mp3"
+          visual: "Pic 3-Заставка.jpeg",
+          audioLocal: "4-Betsy, Ded M. - Под Новый Год.mp3"
         },
         {
           key: "u",
           type: "video",
-          visual: "Urutan/6/Video 2-Ded Moroz Trapped by Baba Yaga.mp4"
+          visual: "Video 2-Ded Moroz Trapped by Baba Yaga.mp4"
         },
         {
           key: "i",
           type: "image-audio",
-          visual: "Urutan/7/Pic 3-Заставка.jpeg",
-          audioLocal: "Urutan/7/5-Scatman.mp3"
+          visual: "Pic 3-Заставка.jpeg",
+          audioLocal: "5-Scatman.mp3"
         },
         {
           key: "o",
           type: "video",
-          visual: "Urutan/8/Video 3-Girls and Ded Moroz.mp4"
+          visual: "Video 3-Girls and Ded Moroz.mp4"
         },
         {
           key: "p",
           type: "image-audio",
-          visual: "Urutan/9/Pic 3-Заставка.jpeg",
-          audioLocal: "Urutan/9/6-Песенка о снежинке.mp3"
+          visual: "Pic 3-Заставка.jpeg",
+          audioLocal: "6-Песенка о снежинке.mp3"
         },
         {
           key: "a",
           type: "image-audio",
-          visual: "Urutan/10/Pic 3-Заставка.jpeg",
-          audioLocal: "Urutan/10/7-Дискотека Авария - Новогодняя.mp3"
+          visual: "Pic 3-Заставка.jpeg",
+          audioLocal: "7-Дискотека Авария - Новогодняя.mp3"
         },
         {
           key: "s",
           type: "image-audio",
-          visual: "Urutan/11/Pic 3-Заставка.jpeg",
-          audioLocal: "Urutan/11/8-НОВОГОДНИЕ ИГРУШКИ.mp3"
+          visual: "Pic 3-Заставка.jpeg",
+          audioLocal: "8-НОВОГОДНИЕ ИГРУШКИ.mp3"
         },
         {
           key: "d",
           type: "mall-slideshow",
           visuals: [
-            "Urutan/12 (closingan blm ada isi)/Pic 3-Заставка.jpeg",
-            "Urutan/12 (closingan blm ada isi)/Awal.jpeg"
+            "Pic 3-Заставка.jpeg",
+            "Awal.jpeg"
           ],
           intervalMs: 5000
         }
@@ -235,8 +235,6 @@
       // 3. Fungsi Pra-Muat Media ke Memori RAM (Zero-Delay Blob Cache)
       async function cacheMediaToBlob(localPath, fallbackUrl, mediaElement) {
         const encodedLocal = encodeURI(localPath);
-        mediaElement.src = encodedLocal;
-        mediaElement.load();
 
         try {
           const response = await fetch(encodedLocal);
@@ -259,24 +257,11 @@
 
         if (fallbackUrl) {
           mediaElement.src = fallbackUrl;
+          mediaElement.preload = "auto";
           mediaElement.load();
-          try {
-            const fallbackResponse = await fetch(fallbackUrl);
-            if (fallbackResponse.ok) {
-              const blob = await fallbackResponse.blob();
-              const blobUrl = URL.createObjectURL(blob);
-              const wasPlaying = !mediaElement.paused;
-              const currentTime = mediaElement.currentTime;
-              mediaElement.src = blobUrl;
-              mediaElement.load();
-              if (wasPlaying) {
-                mediaElement.currentTime = currentTime;
-                mediaElement.play().catch(() => {});
-              }
-            }
-          } catch (_) {
-            // Tetap gunakan URL langsung jika fetch dibatasi CORS
-          }
+        } else {
+          mediaElement.src = encodedLocal;
+          mediaElement.load();
         }
       }
 
@@ -294,6 +279,9 @@
 
           const audio = document.createElement("audio");
           audio.preload = "auto";
+          if (item.audioFallback) {
+            audio.src = item.audioFallback;
+          }
           cacheMediaToBlob(item.audioLocal, item.audioFallback || null, audio);
 
           renderedItems.push({ type: "image-audio", img, audio });
@@ -302,6 +290,7 @@
           video.className = "media-layer";
           video.preload = "auto";
           video.playsInline = true;
+          video.src = encodeURI(item.visual);
           cacheMediaToBlob(item.visual, null, video);
           stage.appendChild(video);
 
@@ -330,96 +319,3 @@
         if (slideshowTimer) {
           clearInterval(slideshowTimer);
           slideshowTimer = null;
-        }
-
-        renderedItems.forEach((entry) => {
-          if (entry.type === "image-audio") {
-            entry.img.classList.remove("active");
-            entry.audio.pause();
-            entry.audio.currentTime = 0;
-          } else if (entry.type === "video") {
-            entry.video.classList.remove("active");
-            entry.video.pause();
-            entry.video.currentTime = 0;
-          } else if (entry.type === "mall-slideshow") {
-            entry.slides.forEach((slide) => {
-              slide.classList.remove("active", "blackout-dip");
-            });
-          }
-        });
-      }
-
-      function activateIndex(targetIndex) {
-        if (targetIndex < 0 || targetIndex >= renderedItems.length) return;
-
-        stopAllMedia();
-        currentIndex = targetIndex;
-        const currentEntry = renderedItems[currentIndex];
-
-        if (currentEntry.type === "image-audio") {
-          currentEntry.img.classList.add("active");
-          currentEntry.audio.currentTime = 0;
-          currentEntry.audio.play().catch(() => {});
-        } else if (currentEntry.type === "video") {
-          currentEntry.video.classList.add("active");
-          currentEntry.video.currentTime = 0;
-          currentEntry.video.play().catch(() => {});
-        } else if (currentEntry.type === "mall-slideshow") {
-          let slideIdx = 0;
-          currentEntry.slides[slideIdx].classList.add("active");
-
-          slideshowTimer = setInterval(() => {
-            const activeSlide = currentEntry.slides[slideIdx];
-            activeSlide.classList.add("blackout-dip");
-
-            setTimeout(() => {
-              activeSlide.classList.remove("active", "blackout-dip");
-              slideIdx = (slideIdx + 1) % currentEntry.slides.length;
-              currentEntry.slides[slideIdx].classList.add("active");
-            }, 350);
-          }, currentEntry.intervalMs);
-        }
-      }
-
-      // 6. Tampilkan Indeks 0 Saat Halaman Dibuka
-      activateIndex(0);
-
-      // Buka kunci audio Indeks 0 secara otomatis pada klik pertama jika belum berpindah
-      document.addEventListener("click", () => {
-        const entry = renderedItems[currentIndex];
-        if (entry && entry.type === "image-audio" && entry.audio.paused) {
-          entry.audio.play().catch(() => {});
-        }
-      });
-
-      // 7. Navigasi Papan Ketik (Enter, Backspace, dan Tombol QWERTY Q - D)
-      document.addEventListener("keydown", (event) => {
-        if (event.repeat) return;
-
-        const key = event.key.toLowerCase();
-
-        if (event.key === "Enter") {
-          event.preventDefault();
-          if (currentIndex + 1 < renderedItems.length) {
-            activateIndex(currentIndex + 1);
-          }
-          return;
-        }
-
-        if (event.key === "Backspace") {
-          event.preventDefault();
-          if (currentIndex - 1 >= 0) {
-            activateIndex(currentIndex - 1);
-          }
-          return;
-        }
-
-        if (Object.prototype.hasOwnProperty.call(keyToIndexMap, key)) {
-          event.preventDefault();
-          activateIndex(keyToIndexMap[key]);
-        }
-      });
-    })();
-  </script>
-</body>
-</html>
