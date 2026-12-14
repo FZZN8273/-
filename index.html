@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>новый год</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #000000;
+      cursor: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #000000;
+      overflow: hidden;
+    }
+
+    .media-layer {
+      position: absolute;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      display: none;
+      background-color: #000000;
+      transition: opacity 0.35s ease-in-out, filter 0.8s ease-in-out;
+    }
+
+    .media-layer.active {
+      display: block;
+      opacity: 1;
+    }
+
+    .media-layer.blackout-dip {
+      opacity: 0;
+    }
+
+    /* Filter Layar LED Mal Standar (Kisi Hitam Halus Selang-Seling) */
+    #mall-led-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 10;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0.26) 2px,
+          rgba(0, 0, 0, 0.26) 4px
+        ),
+        radial-gradient(
+          circle at center,
+          rgba(0, 0, 0, 0) 65%,
+          rgba(0, 0, 0, 0.45) 100%
+        );
+    }
+
+    /* Filter Khusus Iklan Mal Tahun Baru Rusia (Indeks 12) */
+    .russian-ny-mall-filter {
+      animation: russianNewYearBillboard 10s infinite ease-in-out;
+    }
+
+    @keyframes russianNewYearBillboard {
+      0% {
+        filter: contrast(1.12) saturate(1.25) brightness(1.02) hue-rotate(-6deg);
+      }
+      25% {
+        filter: contrast(1.16) saturate(1.32) brightness(1.06) hue-rotate(8deg);
+      }
+      48% {
+        filter: contrast(1.12) saturate(1.25) brightness(1.02) hue-rotate(-6deg);
+      }
+      50% {
+        filter: contrast(1.20) saturate(0.85) brightness(0.15);
+      }
+      54% {
+        filter: contrast(1.14) saturate(1.30) brightness(1.05) hue-rotate(10deg);
+      }
+      78% {
+        filter: contrast(1.18) saturate(1.22) brightness(1.04) hue-rotate(-8deg);
+      }
+      98% {
+        filter: contrast(1.14) saturate(1.30) brightness(1.05) hue-rotate(10deg);
+      }
+      100% {
+        filter: contrast(1.20) saturate(0.85) brightness(0.15);
+      }
+    }
+
+    /* Layar Pemblokiran Perangkat Mobile/Tablet */
+    #blocked-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: sans-serif;
+      font-size: 16px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 9999;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <div id="blocked-screen">Akses ditolak. Halaman ini hanya dapat dibuka melalui laptop atau desktop.</div>
+  <div id="stage"></div>
+  <div id="mall-led-overlay"></div>
+
+  <script>
+    (function () {
+      // 1. Validasi Perangkat: Tolak Ponsel Pintar & Tablet
+      const isMobileOrTablet =
+        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(navigator.userAgent) ||
+        (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+
+      if (isMobileOrTablet) {
+        document.getElementById("stage").style.display = "none";
+        document.getElementById("mall-led-overlay").style.display = "none";
+        document.getElementById("blocked-screen").style.display = "flex";
+        return;
+      }
+
+      // 2. Konfigurasi Daftar Putar (Indeks 0 - 12, Dapat Ditambah ke 13, 14, dst.)
+      const PLAYLIST = [
+        {
+          key: "q",
+          type: "image-audio",
+          visual: "Urutan/0/Awal.jpeg",
+          audioLocal: "Urutan/0/Musik.mp3",
+          audioFallback: "https://drive.usercontent.google.com/download?id=1pR3Vfm2IveBV3vDsIgIaIsQVpTaA9-XQ&export=download&confirm=t"
+        },
+        {
+          key: "w",
+          type: "image-audio",
+          visual: "Urutan/1/Backdrop Pantai with Gifts.jpeg",
+          audioLocal: "Urutan/1/1_Снежинка (Караоке).mp3"
+        },
+        {
+          key: "e",
+          type: "video",
+          visual: "Urutan/2/Video 1-Ded Moroz.mp4"
+        },
+        {
+          key: "r",
+          type: "image-audio",
+          visual: "Urutan/3/Backdrop Pantai with Gifts.jpeg",
+          audioLocal: "Urutan/3/2-Kompilasi.mp3"
+        },
+        {
+          key: "t",
+          type: "image-audio",
+          visual: "Urutan/4/Pic 3-Заставка.jpeg",
+          audioLocal: "Urutan/4/3-Разговор со счастьем.mp3"
+        },
+        {
+          key: "y",
+          type: "image-audio",
+          visual: "Urutan/5/Pic 3-Заставка.jpeg",
+          audioLocal: "Urutan/5/4-Betsy, Ded M. - Под Новый Год.mp3"
+        },
+        {
+          key: "u",
+          type: "video",
+          visual: "Urutan/6/Video 2-Ded Moroz Trapped by Baba Yaga.mp4"
+        },
+        {
+          key: "i",
+          type: "image-audio",
+          visual: "Urutan/7/Pic 3-Заставка.jpeg",
+          audioLocal: "Urutan/7/5-Scatman.mp3"
+        },
+        {
+          key: "o",
+          type: "video",
+          visual: "Urutan/8/Video 3-Girls and Ded Moroz.mp4"
+        },
+        {
+          key: "p",
+          type: "image-audio",
+          visual: "Urutan/9/Pic 3-Заставка.jpeg",
+          audioLocal: "Urutan/9/6-Песенка о снежинке.mp3"
+        },
+        {
+          key: "a",
+          type: "image-audio",
+          visual: "Urutan/10/Pic 3-Заставка.jpeg",
+          audioLocal: "Urutan/10/7-Дискотека Авария - Новогодняя.mp3"
+        },
+        {
+          key: "s",
+          type: "image-audio",
+          visual: "Urutan/11/Pic 3-Заставка.jpeg",
+          audioLocal: "Urutan/11/8-НОВОГОДНИЕ ИГРУШКИ.mp3"
+        },
+        {
+          key: "d",
+          type: "mall-slideshow",
+          visuals: [
+            "Urutan/12 (closingan blm ada isi)/Pic 3-Заставка.jpeg",
+            "Urutan/12 (closingan blm ada isi)/Awal.jpeg"
+          ],
+          intervalMs: 5000
+        }
+      ];
+
+      const stage = document.getElementById("stage");
+      const keyToIndexMap = {};
+      const renderedItems = [];
+      let currentIndex = 0;
+      let slideshowTimer = null;
+
+      // 3. Fungsi Pra-Muat Media ke Memori RAM (Zero-Delay Blob Cache)
+      async function cacheMediaToBlob(localPath, fallbackUrl, mediaElement) {
+        const encodedLocal = encodeURI(localPath);
+        mediaElement.src = encodedLocal;
+        mediaElement.load();
+
+        try {
+          const response = await fetch(encodedLocal);
+          if (response.ok) {
+            const blob = await response.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const wasPlaying = !mediaElement.paused;
+            const currentTime = mediaElement.currentTime;
+            mediaElement.src = blobUrl;
+            mediaElement.load();
+            if (wasPlaying) {
+              mediaElement.currentTime = currentTime;
+              mediaElement.play().catch(() => {});
+            }
+            return;
+          }
+        } catch (_) {
+          // Lanjut ke cadangan eksternal jika berkas lokal tidak tersedia
+        }
+
+        if (fallbackUrl) {
+          mediaElement.src = fallbackUrl;
+          mediaElement.load();
+          try {
+            const fallbackResponse = await fetch(fallbackUrl);
+            if (fallbackResponse.ok) {
+              const blob = await fallbackResponse.blob();
+              const blobUrl = URL.createObjectURL(blob);
+              const wasPlaying = !mediaElement.paused;
+              const currentTime = mediaElement.currentTime;
+              mediaElement.src = blobUrl;
+              mediaElement.load();
+              if (wasPlaying) {
+                mediaElement.currentTime = currentTime;
+                mediaElement.play().catch(() => {});
+              }
+            }
+          } catch (_) {
+            // Tetap gunakan URL langsung jika fetch dibatasi CORS
+          }
+        }
+      }
+
+      // 4. Inisialisasi & Pra-Dekode Seluruh Elemen di DOM
+      PLAYLIST.forEach((item, index) => {
+        keyToIndexMap[item.key.toLowerCase()] = index;
+
+        if (item.type === "image-audio") {
+          const img = document.createElement("img");
+          img.className = "media-layer";
+          img.src = encodeURI(item.visual);
+          img.decoding = "sync";
+          img.decode().catch(() => {});
+          stage.appendChild(img);
+
+          const audio = document.createElement("audio");
+          audio.preload = "auto";
+          cacheMediaToBlob(item.audioLocal, item.audioFallback || null, audio);
+
+          renderedItems.push({ type: "image-audio", img, audio });
+        } else if (item.type === "video") {
+          const video = document.createElement("video");
+          video.className = "media-layer";
+          video.preload = "auto";
+          video.playsInline = true;
+          cacheMediaToBlob(item.visual, null, video);
+          stage.appendChild(video);
+
+          renderedItems.push({ type: "video", video });
+        } else if (item.type === "mall-slideshow") {
+          const slides = item.visuals.map((srcPath) => {
+            const img = document.createElement("img");
+            img.className = "media-layer russian-ny-mall-filter";
+            img.src = encodeURI(srcPath);
+            img.decoding = "sync";
+            img.decode().catch(() => {});
+            stage.appendChild(img);
+            return img;
+          });
+
+          renderedItems.push({
+            type: "mall-slideshow",
+            slides,
+            intervalMs: item.intervalMs || 5000
+          });
+        }
+      });
+
+      // 5. Pengendali Pergantian Indeks Tanpa Jeda
+      function stopAllMedia() {
+        if (slideshowTimer) {
+          clearInterval(slideshowTimer);
+          slideshowTimer = null;
+        }
+
+        renderedItems.forEach((entry) => {
+          if (entry.type === "image-audio") {
+            entry.img.classList.remove("active");
+            entry.audio.pause();
+            entry.audio.currentTime = 0;
+          } else if (entry.type === "video") {
+            entry.video.classList.remove("active");
+            entry.video.pause();
+            entry.video.currentTime = 0;
+          } else if (entry.type === "mall-slideshow") {
+            entry.slides.forEach((slide) => {
+              slide.classList.remove("active", "blackout-dip");
+            });
+          }
+        });
+      }
+
+      function activateIndex(targetIndex) {
+        if (targetIndex < 0 || targetIndex >= renderedItems.length) return;
+
+        stopAllMedia();
+        currentIndex = targetIndex;
+        const currentEntry = renderedItems[currentIndex];
+
+        if (currentEntry.type === "image-audio") {
+          currentEntry.img.classList.add("active");
+          currentEntry.audio.currentTime = 0;
+          currentEntry.audio.play().catch(() => {});
+        } else if (currentEntry.type === "video") {
+          currentEntry.video.classList.add("active");
+          currentEntry.video.currentTime = 0;
+          currentEntry.video.play().catch(() => {});
+        } else if (currentEntry.type === "mall-slideshow") {
+          let slideIdx = 0;
+          currentEntry.slides[slideIdx].classList.add("active");
+
+          slideshowTimer = setInterval(() => {
+            const activeSlide = currentEntry.slides[slideIdx];
+            activeSlide.classList.add("blackout-dip");
+
+            setTimeout(() => {
+              activeSlide.classList.remove("active", "blackout-dip");
+              slideIdx = (slideIdx + 1) % currentEntry.slides.length;
+              currentEntry.slides[slideIdx].classList.add("active");
+            }, 350);
+          }, currentEntry.intervalMs);
+        }
+      }
+
+      // 6. Tampilkan Indeks 0 Saat Halaman Dibuka
+      activateIndex(0);
+
+      // Buka kunci audio Indeks 0 secara otomatis pada klik pertama jika belum berpindah
+      document.addEventListener("click", () => {
+        const entry = renderedItems[currentIndex];
+        if (entry && entry.type === "image-audio" && entry.audio.paused) {
+          entry.audio.play().catch(() => {});
+        }
+      });
+
+      // 7. Navigasi Papan Ketik (Enter, Backspace, dan Tombol QWERTY Q - D)
+      document.addEventListener("keydown", (event) => {
+        if (event.repeat) return;
+
+        const key = event.key.toLowerCase();
+
+        if (event.key === "Enter") {
+          event.preventDefault();
+          if (currentIndex + 1 < renderedItems.length) {
+            activateIndex(currentIndex + 1);
+          }
+          return;
+        }
+
+        if (event.key === "Backspace") {
+          event.preventDefault();
+          if (currentIndex - 1 >= 0) {
+            activateIndex(currentIndex - 1);
+          }
+          return;
+        }
+
+        if (Object.prototype.hasOwnProperty.call(keyToIndexMap, key)) {
+          event.preventDefault();
+          activateIndex(keyToIndexMap[key]);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
